@@ -3,212 +3,161 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Поле Чудес</title>
+    <title>Поле Чудес - Премиум</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
     <style>
+        :root {
+            --primary: #fbbf24;
+            --bg-dark: #0f172a;
+        }
         body { 
             font-family: 'Inter', sans-serif; 
-            background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%); 
+            background: radial-gradient(circle at center, #1e3a8a 0%, #020617 100%); 
             margin: 0;
-            overflow: hidden;
-            height: 100vh;
+            overflow-x: hidden;
             touch-action: manipulation;
         }
-        
-        .shake {
-            animation: shake-animation 0.5s cubic-bezier(.36,.07,.19,.97) both;
-        }
-
-        @keyframes shake-animation {
-            10%, 90% { transform: translate3d(-1px, 0, 0); }
-            20%, 80% { transform: translate3d(2px, 0, 0); }
-            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
-            40%, 60% { transform: translate3d(4px, 0, 0); }
-        }
-
         .wheel-container { 
             transition: transform 5s cubic-bezier(0.1, 0, 0.1, 1); 
+            filter: drop-shadow(0 10px 20px rgba(0,0,0,0.5));
         }
-
+        .pointer-snap { animation: pointer-wiggle 0.1s ease-out; }
+        @keyframes pointer-wiggle {
+            0% { transform: translateX(-50%) rotate(0deg); }
+            50% { transform: translateX(-50%) rotate(-20deg); }
+            100% { transform: translateX(-50%) rotate(0deg); }
+        }
         .glass {
-            background: rgba(30, 41, 59, 0.7);
-            backdrop-filter: blur(12px);
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
             border: 1px solid rgba(255, 255, 255, 0.1);
         }
-
         .letter-slot {
-            width: clamp(30px, 7vw, 45px);
-            height: clamp(45px, 10vw, 60px);
+            width: clamp(35px, 8vw, 50px);
+            height: clamp(50px, 12vw, 70px);
             perspective: 1000px;
         }
-
         .letter-flip {
             position: relative; width: 100%; height: 100%;
             transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
             transform-style: preserve-3d;
         }
-
         .letter-flip.revealed { transform: rotateY(180deg); }
-
         .side {
             position: absolute; width: 100%; height: 100%;
             backface-visibility: hidden; display: flex;
             align-items: center; justify-content: center;
-            border-radius: 6px; font-weight: 900; font-size: 1.25rem;
+            border-radius: 8px; font-weight: 900; font-size: 1.5rem;
         }
-
-        .front { background: #334155; border: 1px solid #475569; }
-        .back { background: #fbbf24; color: #0f172a; transform: rotateY(180deg); border: 2px solid #fff; }
-
-        #wrong-overlay {
-            pointer-events: none;
-            opacity: 0;
-            transition: opacity 0.3s ease;
-        }
-
-        .btn-gold {
-            background: linear-gradient(to bottom, #fbbf24, #d97706);
-            box-shadow: 0 4px 0 #92400e;
-        }
-        .btn-gold:active {
-            transform: translateY(2px);
-            box-shadow: 0 2px 0 #92400e;
-        }
+        .front { background: linear-gradient(135deg, #1d4ed8, #1e40af); border: 2px solid #3b82f6; }
+        .back { background: white; color: #1e3a8a; transform: rotateY(180deg); border: 2px solid #fbbf24; }
     </style>
 </head>
-<body class="text-white flex flex-col items-center justify-between p-4 overflow-hidden">
+<body class="text-white min-h-screen flex flex-col items-center justify-start p-4">
 
-    <header class="w-full max-w-md flex justify-between items-start pt-2">
-        <div class="flex flex-col">
-            <h1 class="text-2xl font-black italic text-yellow-400 leading-none">ПОЛЕ ЧУДЕС</h1>
-            <p class="text-[8px] uppercase tracking-widest text-blue-400 font-bold">Интеллектуальное шоу</p>
-        </div>
-        <div class="text-right">
-            <p class="text-[10px] text-zinc-400 uppercase font-bold">Ваш капитал</p>
-            <div id="score" class="text-3xl font-black text-white">0</div>
-        </div>
-    </header>
+    <div id="app" class="w-full max-w-lg mt-4 space-y-6">
+        <header class="flex justify-between items-end px-2">
+            <div>
+                <h1 class="text-3xl font-black italic text-yellow-400 tracking-tighter uppercase leading-none">Поле Чудес</h1>
+                <p class="text-[10px] uppercase tracking-[0.3em] text-blue-400 font-bold">Интеллектуальное шоу</p>
+            </div>
+            <div class="text-right">
+                <div id="score" class="text-3xl font-black leading-none">0</div>
+                <div class="text-[10px] uppercase text-zinc-400 font-bold">Ваш капитал</div>
+            </div>
+        </header>
 
-    <div id="game-main" class="relative w-full max-w-md flex flex-col items-center gap-4">
-        
-        <div class="relative flex justify-center py-2">
-            <!-- Pointer -->
-            <div id="wheel-pointer" class="absolute top-0 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[12px] border-l-transparent border-r-[12px] border-r-transparent border-t-[25px] border-t-red-500 z-20"></div>
-            
-            <svg id="wheel-svg" class="wheel-container w-56 h-56 md:w-64 md:h-64" viewBox="0 0 100 100">
-                <!-- Wheel sectors generated by JS -->
+        <div class="relative flex justify-center py-4">
+            <div id="wheel-pointer" class="absolute top-0 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[15px] border-l-transparent border-r-[15px] border-r-transparent border-t-[30px] border-t-red-600 z-20 drop-shadow-lg"></div>
+            <svg id="wheel-svg" class="wheel-container w-64 h-64 md:w-80 md:h-80" viewBox="0 0 100 100">
+                <!-- Sectors generated via JS -->
             </svg>
-            
-            <div class="absolute inset-0 m-auto w-6 h-6 bg-slate-900 rounded-full border-2 border-yellow-500 z-10 shadow-xl"></div>
-        </div>
-
-        <div class="w-full glass rounded-2xl p-4 flex flex-col gap-3 relative overflow-hidden">
-            <div class="flex justify-between items-center">
-                <span class="bg-blue-600 text-[9px] font-black px-2 py-1 rounded uppercase">Вопрос <span id="q-num">1</span>/20</span>
-            </div>
-            <p id="question" class="text-sm font-semibold leading-snug min-h-[40px]">Загрузка вопроса...</p>
-            
-            <div id="word-display" class="flex flex-wrap gap-1.5 justify-center py-2">
-                <!-- Letter slots -->
-            </div>
-
-            <!-- Incorrect Overlay -->
-            <div id="wrong-overlay" class="absolute inset-0 flex items-center justify-center bg-red-600/20 backdrop-blur-sm">
-                <span class="text-4xl font-black text-white drop-shadow-2xl">НЕПРАВИЛЬНО</span>
+            <div class="absolute inset-0 m-auto w-10 h-10 bg-zinc-900 rounded-full border-4 border-yellow-500 z-10 flex items-center justify-center shadow-inner">
+                <div class="w-2 h-2 bg-yellow-400 rounded-full animate-pulse"></div>
             </div>
         </div>
 
-        <div class="w-full flex flex-col gap-3">
-            <button id="spin-btn" class="w-full py-4 btn-gold rounded-xl font-black text-slate-900 text-lg uppercase transition-all">
+        <div class="px-2">
+            <button id="spin-btn" class="w-full py-5 bg-gradient-to-b from-yellow-400 to-orange-600 rounded-2xl font-black text-black text-xl shadow-[0_6px_0_rgb(180,83,9)] active:translate-y-1 active:shadow-none transition-all uppercase">
                 Вращать барабан
             </button>
+        </div>
 
-            <div id="input-zone" class="hidden glass p-3 rounded-xl flex gap-3">
-                <input type="text" id="letter-input" maxlength="1" class="w-14 h-14 bg-white text-slate-950 text-center text-2xl font-black rounded-lg outline-none focus:ring-4 focus:ring-yellow-400 uppercase" placeholder="?">
-                <button id="guess-btn" class="flex-1 bg-blue-600 rounded-lg font-black text-white uppercase shadow-[0_4px_0_rgb(30,58,138)] active:translate-y-1 active:shadow-none transition-all">Сказать букву</button>
+        <div class="glass p-6 rounded-3xl space-y-4">
+            <div class="flex items-center gap-2">
+                <span class="bg-blue-600 text-[10px] font-black px-2 py-1 rounded uppercase">Вопрос <span id="q-num">1</span>/20</span>
             </div>
+            <p id="question" class="text-lg font-medium leading-tight">Загрузка...</p>
+            
+            <div id="word-display" class="flex flex-wrap gap-2 justify-center py-4 min-h-[80px]">
+                <!-- Letters -->
+            </div>
+        </div>
+
+        <div id="input-zone" class="hidden glass p-4 rounded-3xl flex gap-3">
+            <input type="text" id="letter-input" maxlength="1" class="w-16 h-16 bg-white text-black text-center text-3xl font-black rounded-2xl outline-none focus:ring-4 focus:ring-yellow-400 uppercase" placeholder="?">
+            <button id="guess-btn" class="flex-1 bg-blue-600 rounded-2xl font-black text-lg uppercase shadow-[0_4px_0_rgb(30,58,138)] active:translate-y-1 active:shadow-none transition-all">Сказать букву</button>
         </div>
     </div>
 
-    <div id="welcome" class="fixed inset-0 bg-slate-950/95 z-50 flex items-center justify-center p-6 text-center">
+    <div id="welcome" class="fixed inset-0 bg-slate-950/95 z-50 flex flex-center items-center justify-center p-6 text-center">
         <div class="max-w-xs space-y-6">
-            <div class="text-6xl">🎡</div>
-            <h2 class="text-3xl font-black text-yellow-400 uppercase italic">Поле Чудес</h2>
-            <p class="text-zinc-400 text-sm">Вращайте барабан, угадывайте буквы и станьте победителем!</p>
-            <button id="start-game" class="w-full py-4 bg-white text-slate-900 font-black rounded-xl uppercase tracking-widest hover:bg-yellow-400 transition-colors">Начать игру</button>
+            <div class="text-6xl mb-4">🎰</div>
+            <h2 class="text-3xl font-black text-yellow-400 uppercase italic">Готовы к игре?</h2>
+            <p class="text-zinc-400">Нажмите кнопку, чтобы активировать звук и начать первый раунд.</p>
+            <button id="start-game" class="w-full py-4 bg-white text-black font-black rounded-2xl uppercase tracking-widest hover:bg-yellow-400 transition-colors">Играть</button>
+        </div>
+    </div>
+
+    <div id="modal" class="fixed inset-0 bg-black/80 z-[60] flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300 p-6">
+        <div class="glass p-8 rounded-[2.5rem] border-2 border-yellow-500 w-full max-w-sm text-center transform scale-90 transition-transform">
+            <h3 id="modal-title" class="text-2xl font-black text-yellow-400 uppercase mb-2"></h3>
+            <p id="modal-text" class="text-zinc-300 mb-6"></p>
+            <button id="modal-close" class="w-full py-4 bg-yellow-500 text-black font-black rounded-xl uppercase">Окей</button>
         </div>
     </div>
 
     <script>
         const clickNoise = new Tone.NoiseSynth({
             noise: { type: 'white' },
-            envelope: { attack: 0.001, decay: 0.04, sustain: 0 }
+            envelope: { attack: 0.001, decay: 0.05, sustain: 0 }
         }).toDestination();
-        clickNoise.volume.value = -5; // Громкие щелчки барабана
-
         const clickFilter = new Tone.Filter(2000, "lowpass").toDestination();
         clickNoise.connect(clickFilter);
 
-        // Background Music Synth - Громкость увеличена с -20 до -10
-        const bgSynth = new Tone.PolySynth(Tone.Synth).toDestination();
-        bgSynth.set({ 
-            volume: -10, 
-            envelope: { attack: 0.1, release: 2 } 
-        });
+        const winSynth = new Tone.PolySynth().toDestination();
+        const failSynth = new Tone.MembraneSynth().toDestination();
 
         function speak(text) {
             const utterance = new SpeechSynthesisUtterance(text);
             utterance.lang = 'ru-RU';
-            utterance.rate = 1.0;  // Обычная скорость для солидности
-            utterance.pitch = 1.0; // Естественный тон
-            utterance.volume = 1.0; // Максимальная громкость голоса
+            utterance.rate = 1.0;
             window.speechSynthesis.speak(utterance);
         }
 
-        function startMusic() {
-            const melody = [
-                ["C3", "4n"], ["E3", "4n"], ["G3", "4n"], ["C4", "4n"],
-                ["A2", "4n"], ["C3", "4n"], ["E3", "4n"], ["A3", "4n"]
-            ];
-            const part = new Tone.Part((time, note) => {
-                bgSynth.triggerAttackRelease(note[0], note[1], time);
-            }, melody).start(0);
-            part.loop = true;
-            part.loopEnd = "2m";
-            Tone.Transport.start();
-        }
-
-        function speak(text) {
-            const utterance = new SpeechSynthesisUtterance(text);
-            utterance.lang = 'ru-RU';
-            utterance.rate = 1.1;
-            window.speechSynthesis.speak(utterance);
-        }
-
-        /* Game Data */
         const questions = [
-            {q: "Напиток, открытый козами в Эфиопии?", a: "КОФЕ"},
+            {q: "Напиток, который, по легенде, открыли козы в Эфиопии?", a: "КОФЕ"},
             {q: "Как называется сушеный виноград?", a: "ИЗЮМ"},
             {q: "Самая высокая трава в мире?", a: "БАМБУК"},
-            {q: "Прибор для измерения времени?", a: "ЧАСЫ"},
+            {q: "Плод, который искал Геракл в саду Гесперид?", a: "ЯБЛОКО"},
+            {q: "Инструмент, которым Папа Карло вырезал Буратино?", a: "НОЖ"},
             {q: "Столица Японии?", a: "ТОКИО"},
-            {q: "Денежная единица России?", a: "РУБЛЬ"},
-            {q: "Задняя часть корабля?", a: "КОРМА"},
+            {q: "Как называется задняя часть корабля?", a: "КОРМА"},
+            {q: "Самая маленькая планета Солнечной системы?", a: "МЕРКУРИЙ"},
+            {q: "Специалист по изготовлению ключей и замков?", a: "СЛЕСАРЬ"},
+            {q: "Прибор для измерения времени?", a: "ЧАСЫ"},
+            {q: "Лесной зверь, строящий плотины?", a: "БОБР"},
             {q: "Спорт на льду с шайбой?", a: "ХОККЕЙ"},
-            {q: "Птица, летающая задом наперед?", a: "КОЛИБРИ"},
-            {q: "Одежда космонавта?", a: "СКАФАНДР"},
+            {q: "Единственная птица, умеющая летать задом наперед?", a: "КОЛИБРИ"},
+            {q: "Денежная единица России?", a: "РУБЛЬ"},
+            {q: "Как называется блюдо из сырой рыбы в Японии?", a: "СУШИ"},
             {q: "Из чего делают манку?", a: "ПШЕНИЦА"},
-            {q: "Лесной зверь-строитель плотин?", a: "БОБР"},
-            {q: "Самая большая река в мире?", a: "АМАЗОНКА"},
-            {q: "Маленькая планета Солнечной системы?", a: "МЕРКУРИЙ"},
-            {q: "Блюдо из сырой рыбы в Японии?", a: "СУШИ"},
-            {q: "Инструмент Папы Карло?", a: "НОЖ"},
-            {q: "Плод из сада Гесперид?", a: "ЯБЛОКО"},
-            {q: "Лесной доктор?", a: "ДЯТЕЛ"},
-            {q: "Имя первого космонавта?", a: "ЮРИЙ"},
-            {q: "Специалист по ключам?", a: "СЛЕСАРЬ"}
+            {q: "Самая длинная река в мире?", a: "АМАЗОНКА"},
+            {q: "Как называется одежда космонавта?", a: "СКАФАНДР"},
+            {q: "Какую птицу называют 'лесным доктором'?", a: "ДЯТЕЛ"},
+            {q: "Имя первого человека в космосе?", a: "ЮРИЙ"}
         ];
 
         let currentQ = 0;
@@ -218,16 +167,18 @@
         let currentSector = null;
 
         const sectors = [100, 500, "ПРИЗ", 200, 1000, "БАНКРОТ", 300, 700, "ПЕРЕХОД", 400, 600, 150];
-        const colors = ["#1e40af", "#fbbf24", "#1e40af", "#fbbf24", "#1e40af", "#000", "#fbbf24", "#1e40af", "#fbbf24", "#1e40af", "#fbbf24", "#1e40af"];
+        const colors = ["#ef4444", "#3b82f6", "#f59e0b", "#10b981", "#8b5cf6", "#18181b", "#ec4899", "#06b6d4", "#f97316", "#a855f7", "#84cc16", "#64748b"];
 
         function initWheel() {
             const svg = document.getElementById('wheel-svg');
             const step = 360 / sectors.length;
+            
             sectors.forEach((val, i) => {
                 const start = i * step;
                 const end = (i + 1) * step;
                 const rad1 = (start - 90) * Math.PI / 180;
                 const rad2 = (end - 90) * Math.PI / 180;
+                
                 const x1 = 50 + 50 * Math.cos(rad1);
                 const y1 = 50 + 50 * Math.sin(rad1);
                 const x2 = 50 + 50 * Math.cos(rad2);
@@ -236,7 +187,7 @@
                 const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
                 path.setAttribute("d", `M 50 50 L ${x1} ${y1} A 50 50 0 0 1 ${x2} ${y2} Z`);
                 path.setAttribute("fill", colors[i]);
-                path.setAttribute("stroke", "#ffffff33");
+                path.setAttribute("stroke", "#ffffff22");
                 path.setAttribute("stroke-width", "0.5");
                 svg.appendChild(path);
 
@@ -245,10 +196,11 @@
                 const trad = (angle - 90) * Math.PI / 180;
                 const tx = 50 + 35 * Math.cos(trad);
                 const ty = 50 + 35 * Math.sin(trad);
+                
                 text.setAttribute("x", tx);
                 text.setAttribute("y", ty);
-                text.setAttribute("fill", colors[i] === "#fbbf24" ? "#0f172a" : "white");
-                text.setAttribute("font-size", "4");
+                text.setAttribute("fill", "white");
+                text.setAttribute("font-size", "4.5");
                 text.setAttribute("font-weight", "900");
                 text.setAttribute("text-anchor", "middle");
                 text.setAttribute("transform", `rotate(${angle}, ${tx}, ${ty})`);
@@ -261,6 +213,7 @@
             const data = questions[currentQ];
             document.getElementById('q-num').textContent = currentQ + 1;
             document.getElementById('question').textContent = data.q;
+            
             const container = document.getElementById('word-display');
             container.innerHTML = '';
             for(let char of data.a) {
@@ -279,6 +232,19 @@
             document.getElementById('spin-btn').style.opacity = "1";
         }
 
+        function showAlert(title, text, cb) {
+            const m = document.getElementById('modal');
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-text').textContent = text;
+            m.classList.remove('pointer-events-none', 'opacity-0');
+            m.querySelector('div').classList.add('scale-100');
+            document.getElementById('modal-close').onclick = () => {
+                m.classList.add('opacity-0', 'pointer-events-none');
+                m.querySelector('div').classList.remove('scale-100');
+                if(cb) cb();
+            };
+        }
+
         document.getElementById('spin-btn').onclick = () => {
             if(!wheelActive) return;
             wheelActive = false;
@@ -287,8 +253,11 @@
 
             const addRot = 1800 + Math.random() * 2000;
             rotation += addRot;
-            document.getElementById('wheel-svg').style.transform = `rotate(${rotation}deg)`;
+            const wheel = document.getElementById('wheel-svg');
+            const pointer = document.getElementById('wheel-pointer');
+            wheel.style.transform = `rotate(${rotation}deg)`;
 
+            // Sound Simulation
             let lastIdx = -1;
             const startTime = performance.now();
             const duration = 5000;
@@ -301,8 +270,12 @@
                     const ease = 1 - Math.pow(1 - progress, 3);
                     const currentAngle = (rotation - addRot) + (addRot * ease);
                     const idx = Math.floor((currentAngle % 360) / step);
+                    
                     if(idx !== lastIdx) {
                         clickNoise.triggerAttackRelease("16n");
+                        pointer.classList.remove('pointer-snap');
+                        void pointer.offsetWidth;
+                        pointer.classList.add('pointer-snap');
                         lastIdx = idx;
                     }
                     requestAnimationFrame(playClicks);
@@ -320,16 +293,18 @@
 
         function handleSector() {
             if(currentSector === "БАНКРОТ") {
-                score = 0; updateScore();
+                score = 0;
+                updateScore();
                 speak("Банкрот! Очки сгорели.");
-                setTimeout(() => { wheelActive = true; document.getElementById('spin-btn').disabled = false; document.getElementById('spin-btn').style.opacity = "1"; }, 2000);
+                showAlert("ОЙ!", "Вы банкрот. Все очки сгорели.", () => { wheelActive = true; document.getElementById('spin-btn').disabled = false; document.getElementById('spin-btn').style.opacity = "1"; });
             } else if(currentSector === "ПЕРЕХОД") {
                 speak("Переход хода.");
-                setTimeout(() => { wheelActive = true; document.getElementById('spin-btn').disabled = false; document.getElementById('spin-btn').style.opacity = "1"; }, 2000);
+                showAlert("ПЕРЕХОД ХОДА", "Крутите барабан снова.", () => { wheelActive = true; document.getElementById('spin-btn').disabled = false; document.getElementById('spin-btn').style.opacity = "1"; });
             } else {
+                const text = currentSector === "ПРИЗ" ? "Сектор Приз на барабане! Назовите букву." : `Сектор ${currentSector}. Назовите букву.`;
+                speak(text);
                 document.getElementById('input-zone').classList.remove('hidden');
                 document.getElementById('letter-input').focus();
-                speak(currentSector === "ПРИЗ" ? "Сектор Приз! Назовите букву." : `Сектор ${currentSector}. Ваша буква?`);
             }
         }
 
@@ -340,6 +315,7 @@
             const input = document.getElementById('letter-input');
             const val = input.value.toUpperCase();
             input.value = '';
+            
             if(!val || !/[А-ЯЁ]/.test(val)) return;
 
             const word = questions[currentQ].a;
@@ -355,10 +331,14 @@
 
             if(found) {
                 speak("Правильно!");
-                score += typeof currentSector === 'number' ? currentSector : 500;
+                const points = typeof currentSector === 'number' ? currentSector : 500;
+                score += points;
                 updateScore();
-                if(Array.from(slots).every(s => s.classList.contains('revealed'))) {
-                    setTimeout(nextLevel, 1200);
+                winSynth.triggerAttackRelease(["C4", "E4", "G4"], "4n");
+
+                const all = Array.from(slots).every(s => s.classList.contains('revealed'));
+                if(all) {
+                    setTimeout(nextLevel, 1000);
                 } else {
                     document.getElementById('input-zone').classList.add('hidden');
                     wheelActive = true;
@@ -367,43 +347,43 @@
                 }
             } else {
                 speak("Неправильно. Нет такой буквы.");
-                const overlay = document.getElementById('wrong-overlay');
-                document.getElementById('game-main').classList.add('shake');
-                overlay.style.opacity = "1";
-                
-                setTimeout(() => {
-                    overlay.style.opacity = "0";
-                    document.getElementById('game-main').classList.remove('shake');
+                failSynth.triggerAttackRelease("G2", "4n");
+                showAlert("ОШИБКА", "Такой буквы нет в слове.", () => {
                     document.getElementById('input-zone').classList.add('hidden');
                     wheelActive = true;
                     document.getElementById('spin-btn').disabled = false;
                     document.getElementById('spin-btn').style.opacity = "1";
-                }, 1500);
+                });
             }
         }
 
-        function updateScore() { document.getElementById('score').textContent = score; }
+        function updateScore() {
+            document.getElementById('score').textContent = score;
+        }
 
         function nextLevel() {
-            speak("Верно! Слово отгадано.");
-            setTimeout(() => {
+            winSynth.triggerAttackRelease(["C4", "G4", "C5"], "2n");
+            showAlert("ПОБЕДА!", `Слово ${questions[currentQ].a} отгадано!`, () => {
                 currentQ++;
                 if(currentQ < questions.length) {
                     loadQuestion();
                 } else {
-                    speak("Поздравляю! Вы супер-чемпион!");
-                    alert("Игра окончена! Вы прошли все 20 уровней!");
-                    location.reload();
+                    speak("Поздравляю! Вы прошли всю игру!");
+                    showAlert("ЧЕМПИОН!", "Вы ответили на все 20 вопросов!", () => location.reload());
                 }
-            }, 1000);
+            });
         }
 
         document.getElementById('start-game').onclick = async () => {
             await Tone.start();
-            startMusic();
             document.getElementById('welcome').classList.add('hidden');
             initWheel();
             loadQuestion();
+        };
+
+        window.onload = () => {
+            // Pre-load voices
+            window.speechSynthesis.getVoices();
         };
     </script>
 </body>
